@@ -1,0 +1,18 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# TinyDB runtime (auto-seeded from data/seed_annotations.json when empty)
+db/annotations.json
+
+# Generated chart PNGs
+exports/
+
+.DS_Store

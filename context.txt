@@ -1,0 +1,90 @@
+
+
+Looppanel is an AI-powered UX research platform designed for teams that want to turn customer conversations into actionable insights quickly.
+
+It transcribes research recordings, auto-tags and analyzes them using AI, and stores everything in a centralized, searchable repository. This means you can bring in interviews, open-ended surveys, support calls, and more—then search, analyze, and share findings without re-watching every recording.
+
+Researchers stay in control: you can edit tags, trace every insight back to its source, and decide what the AI highlights. Teams using Looppanel report finishing analysis work in a fraction of the time, making evidence-based decisions faster.
+
+If you want to see how it fits your workflow, you can start a 14-day free trial or book a demo with the team.
+
+give me every context about loopanel i need to know someone who is new like a detailed
+
+Absolutely, here’s a detailed overview of Looppanel for someone new:
+
+What is Looppanel? Looppanel is an AI-powered UX research platform. Think of it as a central hub for all your user research—like Notion, but purpose-built for customer conversations and qualitative feedback.
+
+Who is it for?
+
+UX researchers and research teams
+Product and design teams
+Enterprises managing research across many sources
+What does it do?
+
+Transcribes research recordings (interviews, calls, etc.) with high accuracy
+Uses AI to auto-tag and analyze recordings, surfacing key themes and insights
+Lets researchers review, edit, and control all AI-generated tags and insights
+Stores everything (transcripts, audio/video, notes, reports) in a searchable repository
+Allows you to search across all your research, so you can find insights fast
+Enables you to create and share video clips and highlight reels with one click
+Integrates with other research and product tools
+What types of research can you bring in?
+
+Interview recordings and transcripts: Fully supported, auto-transcribed, auto-tagged, and analyzed
+Desk research reports and PDFs: Upload and index them for search and connected insights (not auto-analyzed)
+Open-ended surveys, NPS comments, app reviews: Looppanel analyzes unstructured qualitative data (not structured/quantitative data)
+How does the workflow look?
+
+Upload or record your research sessions (interviews, calls, surveys, etc.)
+Looppanel transcribes and auto-tags the content using AI
+You review, edit, and synthesize the findings—keeping full control over the analysis
+Store everything in a centralized repository
+Search, create clips, and share insights with your team
+Why do teams use Looppanel?
+
+Cuts analysis time dramatically (some report 2-week projects done in 2 days)
+Makes it easy to trace every insight back to its source
+Centralizes all research for easy access and sharing
+Keeps researchers in control—AI helps, but you decide what matters
+Security and Compliance
+
+SOC 2 Type II certified
+GDPR compliant
+Enterprise plans add PII redaction, custom legal agreements, automated data deletion, and more
+Who trusts Looppanel? Teams at Miro, PandaDoc, and Accenture, among others.
+
+Pricing
+
+No free-forever plan, but there is a 14-day free trial (no credit card needed, any email works)
+Pro plan: $395/month (5 editors minimum, unlimited viewers, 30 transcription hours/month, 360 uploads/month, and more)
+Enterprise plan: Custom pricing, includes unlimited transcription, advanced security, API access, and more
+Summary Looppanel helps teams get to user insights 10x faster, without losing control or quality. It’s built for qualitative research and is especially strong for teams handling lots of interviews, open-ended feedback, and multi-source data.
+
+If you want to see it in action or have specific questions, you can start a free trial or book a demo. Would you like help getting started?
+
+alll features of loopanel like all
+
+Here’s a comprehensive list of Looppanel’s key features:
+
+Core Features
+
+High-accuracy transcription of research recordings (interviews, calls, etc.)
+AI-powered auto-tagging and analysis of transcripts
+Researcher control: review, edit, and approve AI-generated tags and insights
+Centralized, searchable repository for all research data (transcripts, notes, videos, reports)
+Smart global search across all projects and sources
+1-click video clips and highlight reels for sharing findings
+Upload and store desk research, PDFs, and other qualitative data
+Analyze open-ended survey responses, NPS comments, and app reviews
+Trace every insight back to its source (full audit trail)
+Team workspace with centralized admin and billing
+Unlimited viewers for sharing research with stakeholders
+Collaboration & Sharing
+
+Share video clips and highlight reels with your team or stakeholders
+Stakeholder repository view (Enterprise plan)
+Unlimited viewers (Pro and Enterprise)
+Granular access controls (Enterprise plan)
+
+
+

@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "loopanel-research": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/Users/soham/Desktop/loopanel poc/loopanel-mcp",
+        "python",
+        "-m",
+        "loopanel_mcp"
+      ],
+      "env": {
+        "LOOPANEL_MCP_RELOAD": "9"
+      }
+    }
+  }
+}
