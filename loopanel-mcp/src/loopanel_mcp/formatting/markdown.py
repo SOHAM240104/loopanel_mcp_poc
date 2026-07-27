@@ -14,7 +14,7 @@ def clip(text: str, limit: int = 90) -> str:
     return normalized[: max(1, limit - 3)].rstrip() + "..."
 
 
-def mermaid_safe(label: str, limit: int = 40) -> str:
+def label_safe(label: str, limit: int = 40) -> str:
     cleaned = (
         label.replace("&", " and ")
         .replace(":", "-")
@@ -32,43 +32,106 @@ def mermaid_safe(label: str, limit: int = 40) -> str:
     return clip(cleaned, limit)
 
 
-def quotes_markdown(citations: list[Citation], heading: str = "Evidence") -> str:
+def quotes_markdown(
+    citations: list[Citation],
+    heading: str = "Evidence",
+    *,
+    evidence_caution: str | None = None,
+) -> str:
     if not citations:
-        return f"## {heading}\n\nNo matching quotes.\n"
+        return (
+            f"## {heading}\n\n"
+            "No matching quotes.\n\n"
+            "_Say this honestly — do not invent evidence._\n"
+        )
 
-    lines = [f"## {heading}", "", f"Found **{len(citations)}** citations:", ""]
+    lines = [f"## {heading}", "", f"Found **{len(citations)}** note(s):", ""]
+    if evidence_caution:
+        lines.append(f"_{evidence_caution}_")
+        lines.append("")
     for citation in citations:
+        title = citation.project_name or citation.video
         lines.extend(
             [
-                f"### [{citation.sentiment.value}] {citation.timestamp}",
+                f"### [{citation.sentiment.value}] {title} · {citation.timestamp}",
                 "",
                 f"> “{citation.quote}”",
                 "",
-                f"- Video: `{citation.video}`",
-                f"- Transcript: `{citation.transcript_id}`",
-                f"- Range: {citation.timestamp_range}",
-                f"- Id: `{citation.id}`",
-                "",
             ]
         )
+        meta = [
+            f"- Study: **{citation.project_name}**" if citation.project_name else None,
+            f"- Participant email: `{citation.email}`" if citation.email else None,
+            f"- Tags: {', '.join(f'`{t}`' for t in citation.tags)}" if citation.tags else None,
+            f"- Question: {citation.question_text}" if citation.question_text else None,
+            f"- Video: `{citation.video}`",
+            f"- Transcript: `{citation.transcript_id}`",
+            f"- Range: {citation.timestamp_range}",
+            f"- Id: `{citation.id}`",
+        ]
+        lines.extend([line for line in meta if line])
+        lines.append("")
     return "\n".join(lines).rstrip() + "\n"
 
 
-def mermaid_fence(lines: list[str]) -> str:
-    return "\n".join(["```mermaid", *lines, "```"])
+def projects_markdown(cards: list, heading: str = "Studies") -> str:
+    if not cards:
+        return f"## {heading}\n\nNo projects found.\n"
+
+    lines = [f"## {heading}", "", f"**{len(cards)}** project(s):", ""]
+    for card in cards:
+        emoji = f"{card.emoji} " if card.emoji else ""
+        lines.append(f"### {emoji}{card.name}")
+        lines.append("")
+        lines.append(f"- Id: `{card.id}`")
+        if card.created_on:
+            lines.append(f"- Created: `{card.created_on}`")
+        lines.append(
+            f"- Sessions/transcripts: {card.session_count} / {card.transcript_count}"
+        )
+        lines.append(f"- Notes: {card.annotation_count}")
+        if card.insight:
+            lines.append(f"- Insight: {card.insight}")
+        if card.summary_highlights:
+            lines.append("- Session highlights:")
+            for highlight in card.summary_highlights:
+                lines.append(f"  - {highlight}")
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
 
 
-def tree_diagram(title: str, branches: list[tuple[str, list[str]]]) -> list[str]:
-    lines = ["graph TD", f'  root["{mermaid_safe(title, 28)}"]']
-    for b_index, (branch, leaves) in enumerate(branches):
-        bid = f"b{b_index}"
-        lines.append(f'  {bid}["{mermaid_safe(branch, 28)}"]')
-        lines.append(f"  root --> {bid}")
-        for l_index, leaf in enumerate(leaves):
-            lid = f"b{b_index}l{l_index}"
-            lines.append(f'  {lid}["{mermaid_safe(leaf, 32)}"]')
-            lines.append(f"  {bid} --> {lid}")
-    return lines
+def transcript_detail_markdown(detail, heading: str | None = None) -> str:
+    from loopanel_mcp.formatting.citations import to_citation
+
+    t = detail.transcript
+    title = heading or f"Session · {t.user_name or t.id}"
+    lines = [f"## {title}", ""]
+    if detail.project_name:
+        lines.append(f"**Study:** {detail.project_name}")
+    lines.append(f"**Transcript:** `{t.id}`")
+    if t.file_name:
+        lines.append(f"**File:** `{t.file_name}`")
+    if t.created_on:
+        lines.append(f"**Date:** `{t.created_on}`")
+    if t.user_name:
+        lines.append(f"**Participant:** {t.user_name}")
+    if t.speaker_list:
+        lines.append(f"**Speakers:** {', '.join(t.speaker_list)}")
+    lines.append(f"**Notes:** {detail.annotation_count}")
+    lines.append("")
+    if detail.summary_short or detail.summary:
+        lines.append("### Summary")
+        lines.append("")
+        if detail.summary_short:
+            lines.append(f"**TL;DR:** {detail.summary_short}")
+            lines.append("")
+        if detail.summary:
+            lines.append(detail.summary)
+            lines.append("")
+    citations = [to_citation(item) for item in detail.annotations]
+    lines.append(quotes_markdown(citations, "Annotations").rstrip())
+    lines.append("")
+    return "\n".join(lines)
 
 
 def ascii_bars(items: list[tuple[str, int]]) -> str:

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import socket
+import sys
 
 from loopanel_mcp.config import (
     MCP_HTTP_HOST,
@@ -8,19 +8,18 @@ from loopanel_mcp.config import (
     MCP_HTTP_PORT,
     MCP_SSE_PATH,
     MCP_TRANSPORT,
+    VIEWER_PATH_PREFIX,
+    VIEWER_PORT,
+    VIEWER_TTL_SECONDS,
 )
 from loopanel_mcp.mcp.server import mcp
 from loopanel_mcp.repository import get_repository
+from loopanel_mcp.viewer.urls import lan_ipv4
 
 
-def _lan_ipv4() -> str | None:
-    """Best-effort LAN address for demo instructions (may be wrong on multi-homed hosts)."""
-    try:
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
-            sock.connect(("8.8.8.8", 80))
-            return sock.getsockname()[0]
-    except OSError:
-        return None
+def _log(message: str) -> None:
+    """Diagnostics must not use stdout — stdio MCP reserves it for JSON-RPC."""
+    print(message, file=sys.stderr, flush=True)
 
 
 def _allowed_hosts(lan: str | None) -> list[str]:
@@ -32,19 +31,22 @@ def _allowed_hosts(lan: str | None) -> list[str]:
 
 
 def _run_network(transport: str, path: str, label: str) -> None:
-    lan = _lan_ipv4()
-    print(
+    lan = lan_ipv4()
+    _log(
         f"Loopanel MCP ({label}) listening on "
-        f"http://{MCP_HTTP_HOST}:{MCP_HTTP_PORT}{path}",
-        flush=True,
+        f"http://{MCP_HTTP_HOST}:{MCP_HTTP_PORT}{path}"
     )
     if lan:
-        print(
+        _log(
             f"Teammates on the same Wi-Fi can use: "
-            f"http://{lan}:{MCP_HTTP_PORT}{path}",
-            flush=True,
+            f"http://{lan}:{MCP_HTTP_PORT}{path}"
         )
-    print("Press Ctrl+C to stop.", flush=True)
+    _log(
+        f"Markmap viewer: http://{lan or '127.0.0.1'}:{MCP_HTTP_PORT}"
+        f"{VIEWER_PATH_PREFIX}<id> "
+        f"(TTL {VIEWER_TTL_SECONDS}s)"
+    )
+    _log("Press Ctrl+C to stop.")
     mcp.run(
         transport=transport,
         host=MCP_HTTP_HOST,
@@ -72,6 +74,12 @@ def main() -> None:
             "Use 'stdio', 'sse' (Claude Desktop LAN), or 'http'."
         )
 
+    # Never print to stdout here — Cursor/Claude parse stdout as JSON-RPC only.
+    _log(
+        f"Markmap viewer (stdio): http://127.0.0.1:{VIEWER_PORT}"
+        f"{VIEWER_PATH_PREFIX}<id> "
+        f"(starts on first generate_markmap, TTL {VIEWER_TTL_SECONDS}s)"
+    )
     mcp.run(transport="stdio")
 
 

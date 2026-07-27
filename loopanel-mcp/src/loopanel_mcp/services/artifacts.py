@@ -1,23 +1,15 @@
 from __future__ import annotations
 
-from loopanel_mcp.config import (
-    MAX_DECK_QUOTES_PER_THEME,
-    MAX_MINDMAP_QUOTES_PER_SENTIMENT,
-)
-from loopanel_mcp.domain.models import Annotation, Sentiment, ThemeCluster
+from loopanel_mcp.config import MAX_DECK_QUOTES_PER_THEME
+from loopanel_mcp.domain.models import Annotation, ThemeCluster
 from loopanel_mcp.formatting.citations import to_citation
-from loopanel_mcp.formatting.markdown import (
-    clip,
-    mermaid_fence,
-    quotes_markdown,
-    tree_diagram,
-)
+from loopanel_mcp.formatting.markdown import clip, quotes_markdown
 from loopanel_mcp.services.charts import ChartService
 from loopanel_mcp.services.research import ResearchService
 
 
 class ArtifactService:
-    """In-chat mindmap, presentation, and evidence-pack generators."""
+    """In-chat presentation and evidence-pack generators."""
 
     def __init__(
         self,
@@ -26,56 +18,6 @@ class ArtifactService:
     ) -> None:
         self._research = research or ResearchService()
         self._charts = charts or ChartService(self._research)
-
-    def mindmap(
-        self,
-        title: str = "Loopanel Research Mindmap",
-        query: str | None = None,
-    ) -> str:
-        themes = self._resolve_themes(query)
-        branches: list[tuple[str, list[str]]] = []
-        for theme in themes:
-            leaves: list[str] = []
-            for sentiment in (Sentiment.NEGATIVE, Sentiment.POSITIVE, Sentiment.NEUTRAL):
-                quotes = [q for q in theme.quotes if q.data is sentiment]
-                if not quotes:
-                    continue
-                leaves.append(f"{sentiment.value} x{len(quotes)}")
-                for quote in quotes[:MAX_MINDMAP_QUOTES_PER_SENTIMENT]:
-                    leaves.append(quote.text[:40])
-            branches.append((theme.title, leaves[:6]))
-
-        lines = [
-            f"## {title}",
-            "",
-            "_Theme tree as graph TD (Cursor-safe; replaces mindmap syntax)._",
-            "",
-            mermaid_fence(tree_diagram(title, branches)),
-            "",
-            "### Theme cards",
-            "",
-        ]
-        for theme in themes:
-            lines.extend(
-                [
-                    f"#### {theme.title}",
-                    f"> {theme.summary}",
-                    "",
-                    (
-                        f"Sentiment lean: **{theme.sentiment.value}** · "
-                        f"{len(theme.quotes)} quotes"
-                    ),
-                    "",
-                ]
-            )
-            for quote in theme.quotes[:2]:
-                citation = to_citation(quote)
-                lines.append(
-                    f"- **[{citation.sentiment.value}]** “{clip(citation.quote, 140)}” "
-                    f"— `{citation.timestamp}` · {citation.video}"
-                )
-            lines.append("")
-        return "\n".join(lines).rstrip() + "\n"
 
     def presentation(
         self,
@@ -163,11 +105,10 @@ class ArtifactService:
             )
             slide_no += 1
 
+        actionable = [t for t in themes if t.id != "research-context"][:4]
         recommendations = [
-            "1. **Require shared history** before high-stakes peer scores.",
-            "2. **Add onboarding progress** (e.g. 2 of 5) and cut step count.",
-            "3. **Plain-language checkout errors** with clear next actions.",
-            "4. **Ship clips + search** for stakeholder alignment.",
+            f"{i}. **Address {theme.title}** — {theme.summary}"
+            for i, theme in enumerate(actionable, start=1)
         ]
         appendix = []
         for quote in annotations[:8]:
@@ -224,7 +165,7 @@ class ArtifactService:
                 "",
                 "## Chart",
                 "",
-                f"_PNG attached ·_ `{chart.path}`",
+                f"**Open chart:** [Click to open PNG]({chart.open_url})",
                 "",
                 chart.markdown,
                 "",
@@ -234,14 +175,6 @@ class ArtifactService:
             ]
         )
         return body.rstrip() + "\n", chart.png
-
-    def _resolve_themes(self, query: str | None) -> list[ThemeCluster]:
-        themes = self._research.synthesize_themes()
-        if not query:
-            return themes
-        hits = {annotation.id for annotation in self._research.search(query)}
-        filtered = self._research.filter_themes_by_ids(themes, hits)
-        return filtered or themes
 
     def _resolve_scope(
         self, focus_query: str | None

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import io
-from pathlib import Path
 
 import matplotlib
 
@@ -50,12 +49,6 @@ def _to_png(fig) -> bytes:
     )
     plt.close(fig)
     return buf.getvalue()
-
-
-def save_png(data: bytes, path: Path) -> Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data)
-    return path
 
 
 def render_pie(title: str, slices: list[tuple[str, int]]) -> bytes:

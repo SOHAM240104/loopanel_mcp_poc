@@ -1,24 +1,30 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
 from enum import StrEnum
-from pathlib import Path
 import re
 
-from loopanel_mcp.config import EXPORTS_DIR, MAX_TIMELINE_POINTS
+from loopanel_mcp.config import MAX_TIMELINE_POINTS
 from loopanel_mcp.domain.models import Annotation, Sentiment
 from loopanel_mcp.formatting.citations import to_citation
-from loopanel_mcp.formatting.markdown import ascii_bars, clip, mermaid_safe
+from loopanel_mcp.formatting.markdown import ascii_bars, clip, label_safe
+from loopanel_mcp.formatting.urls import data_url
 from loopanel_mcp.services.charts.render import (
     render_bars,
     render_dashboard,
     render_grouped_compare,
     render_pie,
     render_timeline,
-    save_png,
 )
 from loopanel_mcp.services.research import ResearchService
+
+
+def _notes_line(research: ResearchService, rows: list[Annotation]) -> str:
+    evidence = research.evidence_counts(rows)
+    return (
+        f"_{evidence.note_count} note(s) · {evidence.participant_count} participant(s)_\n\n"
+        f"_{evidence.caution}_"
+    )
 
 
 class ChartType(StrEnum):
@@ -35,7 +41,7 @@ class ChartArtifact:
     chart_type: ChartType
     markdown: str
     png: bytes
-    path: Path
+    open_url: str
 
 
 _STOPWORDS = frozenset(
@@ -95,14 +101,18 @@ class ChartService:
         else:
             body, png = builders[chart_type](rows, heading)
 
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-        path = save_png(png, EXPORTS_DIR / f"{chart_type.value}-{stamp}.png")
+        open_url = data_url("image/png", png)
         markdown = (
             f"**Chart:** `{chart_type.value}` — “{question}”\n\n"
             f"{body}\n"
-            f"_Saved:_ `{path}`\n"
+            f"**Open chart:** [Click to open PNG]({open_url})\n"
         )
-        return ChartArtifact(chart_type=chart_type, markdown=markdown, png=png, path=path)
+        return ChartArtifact(
+            chart_type=chart_type,
+            markdown=markdown,
+            png=png,
+            open_url=open_url,
+        )
 
     def _scope_rows(self, question: str) -> list[Annotation]:
         tokens = [
@@ -121,19 +131,19 @@ class ChartService:
             ("Positive", counts.positive),
             ("Neutral", counts.neutral),
         ]
-        body = f"## {title}\n\n_{len(rows)} quotes_\n\n{ascii_bars(slices)}\n"
+        body = f"## {title}\n\n{_notes_line(self._research, rows)}\n\n{ascii_bars(slices)}\n"
         return body, render_pie("Sentiment mix", slices)
 
     def _theme_bar(self, rows: list[Annotation], title: str) -> tuple[str, bytes]:
         items, themes = self._theme_items(rows)
-        table = ["| Theme | Quotes | Lean |", "| --- | ---: | --- |"]
+        table = ["| Theme | Notes | Lean |", "| --- | ---: | --- |"]
         for theme in themes:
             table.append(
                 f"| {theme.title} | {len(theme.quotes)} | {theme.sentiment.value} |"
             )
         body = (
-            f"## {title}\n\n_{len(rows)} quotes_\n\n"
-            f"{ascii_bars([(mermaid_safe(k, 24), v) for k, v in items])}\n\n"
+            f"## {title}\n\n{_notes_line(self._research, rows)}\n\n"
+            f"{ascii_bars([(label_safe(k, 24), v) for k, v in items])}\n\n"
             + "\n".join(table)
             + "\n"
         )
@@ -206,7 +216,8 @@ class ChartService:
             )
         body = (
             f"## {title}\n\n"
-            f"{ascii_bars([(mermaid_safe(k, 24), v) for k, v in top])}\n\n"
+            f"{_notes_line(self._research, rows)}\n\n"
+            f"{ascii_bars([(label_safe(k, 24), v) for k, v in top])}\n\n"
             + "\n".join(cards)
             + "\n"
         )
@@ -220,7 +231,7 @@ class ChartService:
             ("Neutral", counts.neutral),
         ]
         items, _themes = self._theme_items(rows)
-        body = f"## {title}\n\n_{len(rows)} quotes_\n\n{ascii_bars(slices)}\n"
+        body = f"## {title}\n\n{_notes_line(self._research, rows)}\n\n{ascii_bars(slices)}\n"
         return body, render_dashboard("Research overview", slices, items)
 
     def _theme_items(self, rows: list[Annotation]):

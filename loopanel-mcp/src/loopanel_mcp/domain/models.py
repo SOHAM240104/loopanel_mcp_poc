@@ -13,7 +13,11 @@ class Sentiment(StrEnum):
 
 
 class Annotation(BaseModel):
-    """Firestore-shaped sentiment annotation document."""
+    """Loopanel-shaped sentiment annotation.
+
+    ``workspace_id`` is joined from ``projects`` for local filtering — not a
+    prod annotations column.
+    """
 
     model_config = ConfigDict(extra="ignore", populate_by_name=True)
 
@@ -28,6 +32,14 @@ class Annotation(BaseModel):
     transcript_id: str = Field(alias="transcriptId")
     user_id: str = Field(alias="userId")
     workspace_id: str
+    tags: list[str] = Field(default_factory=list)
+    created_on: str | None = Field(default=None, alias="createdOn")
+    updated_on: str | None = Field(default=None, alias="updatedOn")
+    project_id: str | None = Field(default=None, alias="projectId")
+    project_name: str | None = Field(default=None, alias="projectName")
+    question_id: str | None = Field(default=None, alias="questionId")
+    question_text: str | None = Field(default=None, alias="questionText")
+    email: str | None = None
 
     @field_validator("data", mode="before")
     @classmethod
@@ -35,8 +47,7 @@ class Annotation(BaseModel):
         return Sentiment(str(value).lower())
 
     def to_storage(self) -> dict[str, Any]:
-        """Serialize using the on-disk / Firestore field names."""
-        return {
+        payload: dict[str, Any] = {
             "id": self.id,
             "type": self.type,
             "data": self.data.value,
@@ -48,7 +59,21 @@ class Annotation(BaseModel):
             "transcriptId": self.transcript_id,
             "userId": self.user_id,
             "workspace_id": self.workspace_id,
+            "tags": list(self.tags),
         }
+        optional = {
+            "createdOn": self.created_on,
+            "updatedOn": self.updated_on,
+            "projectId": self.project_id,
+            "projectName": self.project_name,
+            "questionId": self.question_id,
+            "questionText": self.question_text,
+            "email": self.email,
+        }
+        for key, value in optional.items():
+            if value is not None:
+                payload[key] = value
+        return payload
 
 
 class Citation(BaseModel):
@@ -64,6 +89,11 @@ class Citation(BaseModel):
     transcript_id: str
     workspace_id: str
     type: str
+    project_id: str | None = None
+    project_name: str | None = None
+    tags: list[str] = Field(default_factory=list)
+    email: str | None = None
+    question_text: str | None = None
 
 
 class ThemeDefinition(BaseModel):
@@ -96,12 +126,38 @@ class SentimentCounts(BaseModel):
         return ranking[0][0]
 
 
+class EvidenceCounts(BaseModel):
+    """Honest denominators: notes ≠ participants."""
+
+    note_count: int
+    participant_count: int
+    transcript_count: int
+    participants_with_email: int
+    caution: str
+
+
+class SentimentBreakdownResult(BaseModel):
+    total: int
+    sentiment: SentimentCounts
+    evidence: EvidenceCounts | None = None
+
+
 class WorkspaceSummary(BaseModel):
     workspace_id: str
     annotation_count: int
+    participant_count: int = 0
+    project_count: int = 0
+    transcript_count: int = 0
+    projects: list[str] = Field(default_factory=list)
     transcripts: list[str]
     sentiment: SentimentCounts
     themes_available: list[str]
+    tags_available: list[str] = Field(default_factory=list)
+    evidence: EvidenceCounts | None = None
+    count_caution: str = (
+        "Counts are notes/annotations unless labeled as participants "
+        "(distinct annotation.email)."
+    )
 
 
 class ThemeClusterView(BaseModel):
@@ -116,8 +172,3 @@ class ThemeClusterView(BaseModel):
 class ThemesResult(BaseModel):
     theme_count: int
     themes: list[ThemeClusterView]
-
-
-class SentimentBreakdownResult(BaseModel):
-    total: int
-    sentiment: SentimentCounts
