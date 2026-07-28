@@ -1,6 +1,7 @@
 # Python-generated files
 __pycache__/
 *.py[oc]
+.pytest_cache/
 build/
 dist/
 wheels/
@@ -8,8 +9,5 @@ wheels/
 
 # Virtual environments
 .venv
-
-# TinyDB runtime (auto-seeded from data/seed_workspace.json when empty)
-db/workspace.json
 
 .DS_Store

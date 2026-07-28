@@ -1,16 +1,37 @@
 # Loopanel Research MCP
 
-FastMCP + TinyDB demo of Looppanel-shaped annotations.
-Charts are **matplotlib PNGs** returned as MCP images (works well in Claude).
-Decks are markdown in chat.
-Markmaps get a **short-lived http:// viewer URL** (clickable in chat; HTML stays in memory with TTL).
+FastMCP research tools over Looppanel Firestore (staging / production).
 
 ## Setup
 
 ```bash
 cd loopanel-mcp
-uv sync --extra dev
-uv run pytest
+uv sync
+```
+
+## Firestore auth
+
+Authenticate once:
+
+```bash
+gcloud auth application-default login --no-launch-browser
+gcloud config set project looppanel
+```
+
+## Environment
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `GCP_PROJECT_ID` | `looppanel` | GCP project |
+| `LOOPANEL_WORKSPACE_ID` | `hhkbdao9cUFkHgZxfdUf` | Scope queries to one workspace |
+| `LOOPANEL_PROJECT_ID` | _(none)_ | Optional default project filter |
+
+Smoke test:
+
+```bash
+export GCP_PROJECT_ID=looppanel
+export LOOPANEL_WORKSPACE_ID=hhkbdao9cUFkHgZxfdUf
+uv run python -c "from loopanel_mcp.firestore_repository import get_repository; r=get_repository(); r.ensure_ready(); print(len(r.list_projects()), 'projects')"
 ```
 
 ## Cursor / Claude (stdio)
@@ -27,50 +48,47 @@ uv run pytest
         "python",
         "-m",
         "loopanel_mcp"
-      ]
+      ],
+      "env": {
+        "GCP_PROJECT_ID": "looppanel",
+        "LOOPANEL_WORKSPACE_ID": "hhkbdao9cUFkHgZxfdUf"
+      }
     }
   }
 }
 ```
 
-On first `generate_markmap`, a local viewer starts at `http://127.0.0.1:8765/view/markmap/<id>` (TTL 1h by default).
+Refresh MCP in Cursor after editing.
 
-## LAN (Claude Desktop)
+## Layout
 
-```bash
-MCP_TRANSPORT=sse uv run python -m loopanel_mcp
-# → http://<lan-ip>:8000/sse
-# Markmaps: http://<lan-ip>:8000/view/markmap/<id>
 ```
-
-Optional env:
-
-| Variable | Default | Purpose |
-|----------|---------|---------|
-| `VIEWER_PORT` | `8765` | stdio-only viewer port |
-| `VIEWER_HOST` | `127.0.0.1` | stdio viewer bind |
-| `VIEWER_TTL_SECONDS` | `3600` | how long markmap links work |
-| `VIEWER_PUBLIC_BASE` | _(auto)_ | override public base, e.g. `http://192.168.1.10:8000` |
+loopanel-mcp/
+└── src/loopanel_mcp/
+    ├── mcp_server.py
+    ├── service.py
+    ├── search.py
+    ├── firestore_repository.py
+    ├── models.py
+    ├── formatters.py
+    ├── config.py
+    └── __main__.py
+```
 
 ## Tools
 
 | Tool | Purpose |
 |------|---------|
-| `list_workspace`, `list_projects` | Workspace + named studies with summaries |
-| `search_research`, `find_quotes`, `get_transcript` | Research (filters: project, tag, dates) |
-| `synthesize_themes`, `sentiment_breakdown` | Analysis (same filters) |
-| `generate_chart` | On-the-fly PNG in chat + `open_url` data link |
-| `generate_markmap` | Research Markmap — clickable `http://` `open_url` (TTL viewer) |
-| `generate_presentation`, `evidence_pack` | Artifacts |
+| `list_studies`, `list_workspace` | Orientation — named studies and workspace stats |
+| `find_evidence`, `get_transcript` | Evidence quotes with clip links |
+| `themes_and_sentiment`, `compare_options` | Theme clusters, sentiment, and A-vs-B ranking |
 
-Local DB: `db/workspace.json` seeded from `data/seed_workspace.json`.
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `LOOPANEL_APP_BASE_URL` | `https://app.looppanel.com` | Clip links in citation output |
 
+## Prompt
 
-## Example prompts
-
-- List studies (names + summaries)
-- Search onboarding friction and cite quotes
-- Did anyone mention export problems? (absence)
-- How's overall sentiment? (chart — notes vs participants)
-- Should we prioritize onboarding or search? (use prioritize_decision prompt)
-- Generate a markmap focused on bias
+| Prompt | Purpose |
+|--------|---------|
+| `research_decision_guide` | Playbook for evidence-backed answers (explore, compare, or session deep-dive) |

@@ -11,7 +11,8 @@
         "loopanel_mcp"
       ],
       "env": {
-        "LOOPANEL_MCP_RELOAD": "9"
+        "GCP_PROJECT_ID": "looppanel",
+        "LOOPANEL_WORKSPACE_ID": "hhkbdao9cUFkHgZxfdUf"
       }
     }
   }

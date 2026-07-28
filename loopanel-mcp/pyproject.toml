@@ -1,19 +1,14 @@
 [project]
 name = "loopanel-mcp"
 version = "1.0.0"
-description = "Loopanel Research MCP — FastMCP + TinyDB sample annotation store"
+description = "Loopanel Research MCP — FastMCP + Firestore annotation store"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "fastmcp>=2.0.0",
-    "matplotlib>=3.8.0",
+    "google-cloud-firestore>=2.28.0",
     "pydantic>=2.0.0",
-    "tinydb>=4.8.0",
-]
-
-[project.optional-dependencies]
-dev = [
-    "pytest>=8.0.0",
+    "rapidfuzz>=3.9.0",
 ]
 
 [project.scripts]
@@ -25,7 +20,3 @@ build-backend = "uv_build"
 
 [tool.uv]
 package = true
-
-[tool.pytest.ini_options]
-pythonpath = ["src"]
-testpaths = ["tests"]
